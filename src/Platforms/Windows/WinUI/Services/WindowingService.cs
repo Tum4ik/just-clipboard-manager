@@ -8,6 +8,10 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using WinRT.Interop;
+using static Windows.Win32.UI.WindowsAndMessaging.SHOW_WINDOW_CMD;
 
 namespace JustClipboardManager.Services;
 
@@ -67,11 +71,15 @@ internal class WindowingService : IWindowingService
 
   private async void ShowMainWindowInternal()
   {
-    _mainWindowScope = _serviceProvider.CreateScope();
-    _mainWindow = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
-    await MapAngularUiAsync(_mainWindow.WebView, "main-window");
-    _mainWindow.Closed += OnMainWindowClosed;
-    _mainWindow.Activate();
+    if (_mainWindow is null)
+    {
+      _mainWindowScope = _serviceProvider.CreateScope();
+      _mainWindow = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
+      await MapAngularUiAsync(_mainWindow.WebView, "main-window");
+      _mainWindow.Closed += OnMainWindowClosed;
+    }
+
+    BringToForeground(_mainWindow);
   }
 
 
@@ -106,7 +114,19 @@ internal class WindowingService : IWindowingService
   }
 
 
-  public async Task MapAngularUiAsync(WebView2 webView, string windowUiRoute)
+  private static void BringToForeground(Window window)
+  {
+    window.Activate();
+    var hwnd = (HWND)WindowNative.GetWindowHandle(window);
+    if (PInvoke.IsIconic(hwnd))
+    {
+      PInvoke.ShowWindow(hwnd, SW_RESTORE);
+    }
+    PInvoke.SetForegroundWindow(hwnd);
+  }
+
+
+  private async Task MapAngularUiAsync(WebView2 webView, string windowUiRoute)
   {
     await webView.EnsureCoreWebView2Async();
     MapVirtualHostNameToUiFolder(webView, windowUiRoute);
