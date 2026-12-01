@@ -8,6 +8,10 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using WinRT.Interop;
+using static Windows.Win32.UI.WindowsAndMessaging.SHOW_WINDOW_CMD;
 
 namespace JustClipboardManager.Services;
 
@@ -62,22 +66,41 @@ internal class WindowingService : IWindowingService
   }
 
 
+  private IServiceScope? _mainWindowScope;
   private MainWindow? _mainWindow;
 
   private async void ShowMainWindowInternal()
   {
-    _mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
-    await MapAngularUiAsync(_mainWindow.WebView, "main-window");
-    _mainWindow.Closed += OnMainWindowClosed;
-    _mainWindow.Activate();
+    var window = _mainWindow;
+    if (window is null)
+    {
+      _mainWindowScope = _serviceProvider.CreateScope();
+      _mainWindow = window = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
+      window.Closed += OnMainWindowClosed;
+
+      var webView = window.WebView;
+      await webView.EnsureCoreWebView2Async();
+      if (!ReferenceEquals(_mainWindow, window))
+      {
+        return;
+      }
+
+      MapVirtualHostNameToUiFolder(webView, "main-window");
+      webView.CoreWebView2.WebMessageReceived += OnMainWindowCommandReceived;
+    }
+
+    BringToForeground(window);
   }
 
 
-  private async void OnMainWindowClosed(object sender, WindowEventArgs args)
+  private void OnMainWindowClosed(object sender, WindowEventArgs args)
   {
     _mainWindow?.Closed -= OnMainWindowClosed;
-    _mainWindow?.WebView.CoreWebView2.WebMessageReceived -= OnCommandReceived;
+    _mainWindow?.WebView.CoreWebView2?.WebMessageReceived -= OnMainWindowCommandReceived;
     _mainWindow = null;
+
+    _mainWindowScope?.Dispose();
+    _mainWindowScope = null;
   }
 
 
@@ -101,11 +124,15 @@ internal class WindowingService : IWindowingService
   }
 
 
-  public async Task MapAngularUiAsync(WebView2 webView, string windowUiRoute)
+  private static void BringToForeground(Window window)
   {
-    await webView.EnsureCoreWebView2Async();
-    MapVirtualHostNameToUiFolder(webView, windowUiRoute);
-    webView.CoreWebView2.WebMessageReceived += OnCommandReceived;
+    window.Activate();
+    var hwnd = (HWND)WindowNative.GetWindowHandle(window);
+    if (PInvoke.IsIconic(hwnd))
+    {
+      PInvoke.ShowWindow(hwnd, SW_RESTORE);
+    }
+    PInvoke.SetForegroundWindow(hwnd);
   }
 
 
@@ -125,9 +152,9 @@ internal class WindowingService : IWindowingService
   }
 
 
-  private async void OnCommandReceived(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
+  private async void OnMainWindowCommandReceived(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
   {
-    var commandResultJson = await _commandsService.ExecuteCommandAsync(args.WebMessageAsJson);
+    var commandResultJson = await _commandsService.ExecuteCommandAsync(args.WebMessageAsJson, _mainWindowScope);
     sender.PostWebMessageAsJson(commandResultJson);
   }
 }
