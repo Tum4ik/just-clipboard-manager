@@ -75,8 +75,7 @@ internal class WindowingService : IWindowingService
     if (window is null)
     {
       _mainWindowScope = _serviceProvider.CreateScope();
-      window = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
-      _mainWindow = window;
+      _mainWindow = window = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
       window.Closed += OnMainWindowClosed;
 
       var webView = window.WebView;
