@@ -71,22 +71,33 @@ internal class WindowingService : IWindowingService
 
   private async void ShowMainWindowInternal()
   {
-    if (_mainWindow is null)
+    var window = _mainWindow;
+    if (window is null)
     {
       _mainWindowScope = _serviceProvider.CreateScope();
-      _mainWindow = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
-      await MapAngularUiAsync(_mainWindow.WebView, "main-window");
-      _mainWindow.Closed += OnMainWindowClosed;
+      window = _mainWindowScope.ServiceProvider.GetRequiredService<MainWindow>();
+      _mainWindow = window;
+      window.Closed += OnMainWindowClosed;
+
+      var webView = window.WebView;
+      await webView.EnsureCoreWebView2Async();
+      if (!ReferenceEquals(_mainWindow, window))
+      {
+        return;
+      }
+
+      MapVirtualHostNameToUiFolder(webView, "main-window");
+      webView.CoreWebView2.WebMessageReceived += OnMainWindowCommandReceived;
     }
 
-    BringToForeground(_mainWindow);
+    BringToForeground(window);
   }
 
 
   private void OnMainWindowClosed(object sender, WindowEventArgs args)
   {
     _mainWindow?.Closed -= OnMainWindowClosed;
-    _mainWindow?.WebView.CoreWebView2.WebMessageReceived -= OnMainWindowCommandReceived;
+    _mainWindow?.WebView.CoreWebView2?.WebMessageReceived -= OnMainWindowCommandReceived;
     _mainWindow = null;
 
     _mainWindowScope?.Dispose();
@@ -123,14 +134,6 @@ internal class WindowingService : IWindowingService
       PInvoke.ShowWindow(hwnd, SW_RESTORE);
     }
     PInvoke.SetForegroundWindow(hwnd);
-  }
-
-
-  private async Task MapAngularUiAsync(WebView2 webView, string windowUiRoute)
-  {
-    await webView.EnsureCoreWebView2Async();
-    MapVirtualHostNameToUiFolder(webView, windowUiRoute);
-    webView.CoreWebView2.WebMessageReceived += OnMainWindowCommandReceived;
   }
 
 
