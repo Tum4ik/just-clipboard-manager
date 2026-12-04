@@ -4,12 +4,14 @@ import { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import { anyIs, anyUnpack } from '@bufbuild/protobuf/wkt';
 import { IpcMessage_MessageType, IpcMessage_MessageTypeSchema, IpcMessageSchema } from '@gen/common/ipc_message_pb';
 import { AppEventSchema } from '@gen/events/app_event_pb';
-import { LanguageChangedPayloadSchema } from '@gen/events/payloads/language_changed_payload_pb';
+import { SelectedLanguageSettingSchema } from '@gen/settings/selected_language_setting_pb';
+import { SelectedThemeModeSettingSchema } from '@gen/settings/selected_theme_mode_setting_pb';
 import { Observable, Subject } from 'rxjs';
 
 
 const EventsMap = {
-  languageChanged: { schema: LanguageChangedPayloadSchema },
+  languageChanged: { schema: SelectedLanguageSettingSchema },
+  themeModeChanged: { schema: SelectedThemeModeSettingSchema },
 } satisfies Record<string, AppEvent<any>>;
 
 
@@ -52,11 +54,14 @@ export class AppEventsService {
         return;
       }
 
-      if (anyIs(payload, LanguageChangedPayloadSchema)) {
-        const languageChangedPayload = anyUnpack(payload, LanguageChangedPayloadSchema)!;
-        this.emit('languageChanged', languageChangedPayload);
+      for (const key of Object.keys(EventsMap) as (keyof EventPayloads)[]) {
+        const schema = EventsMap[key].schema;
+        if (anyIs(payload, schema)) {
+          const eventPayload = anyUnpack(payload, schema)!;
+          this.emit(key, eventPayload);
+          break;
+        }
       }
-      // else if
     });
   }
 

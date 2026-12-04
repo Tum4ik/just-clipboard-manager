@@ -7,7 +7,7 @@ namespace JustClipboardManager.Application.Services;
 
 internal interface IEventsPublisher
 {
-  Task PublishAsync<TPayload>(Action<TPayload>? configurePayload = null) where TPayload : IMessage<TPayload>, new();
+  Task PublishAsync<TPayload>(TPayload payload) where TPayload : IMessage<TPayload>, new();
 }
 
 
@@ -29,15 +29,10 @@ internal class EventsPublisher : IEventsPublisher
   private readonly JsonFormatter _eventJsonFormatter;
 
 
-  public async Task PublishAsync<TPayload>(Action<TPayload>? configurePayload = null)
+  public async Task PublishAsync<TPayload>(TPayload payload)
     where TPayload : IMessage<TPayload>, new()
   {
-    var payload = new TPayload();
-    if (configurePayload is not null)
-    {
-      configurePayload(payload);
-    }
-    var packedPayload = Google.Protobuf.WellKnownTypes.Any.Pack(payload);
+    var packedPayload = Any.Pack(payload);
     var appEvent = new AppEvent { Payload = packedPayload };
     var ipcMessage = new IpcMessage
     {

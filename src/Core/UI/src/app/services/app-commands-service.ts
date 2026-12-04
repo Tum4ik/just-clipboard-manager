@@ -4,16 +4,17 @@ import { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import { Any, anyPack, anyUnpack } from '@bufbuild/protobuf/wkt';
 import { AppCommandRequestSchema } from '@gen/commands/app_command_request_pb';
 import { AppCommandResultSchema } from '@gen/commands/app_command_result_pb';
-import { GetProductNameResult, GetProductNameResultSchema } from '@gen/commands/get_product_name/get_product_name_result_pb';
-import { GetSelectedLanguageResult, GetSelectedLanguageResultSchema } from '@gen/commands/get_selected_language/get_selected_language_result_pb';
-import { SetSelectedLanguageParameterSchema } from '@gen/commands/set_selected_language/set_selected_language_parameter_pb';
-import { Empty, EmptySchema } from '@gen/common/empty_pb';
+import { GetProductNameResultSchema } from '@gen/commands/get_product_name/get_product_name_result_pb';
+import { EmptySchema } from '@gen/common/empty_pb';
 import { IpcMessage_MessageType, IpcMessage_MessageTypeSchema, IpcMessageSchema } from '@gen/common/ipc_message_pb';
+import { SelectedLanguageSettingSchema } from '@gen/settings/selected_language_setting_pb';
+import { SelectedThemeModeSettingSchema } from '@gen/settings/selected_theme_mode_setting_pb';
+import { ThemeMode } from './theme-service';
 
 @Service()
 export class AppCommandsService {
   async getProductNameAsync(): Promise<string> {
-    const result = await this.executeCommandAsync<Empty, GetProductNameResult>(
+    const result = await this.executeCommandAsync(
       'GetProductNameCommand',
       EmptySchema, create(EmptySchema),
       GetProductNameResultSchema
@@ -22,10 +23,10 @@ export class AppCommandsService {
   }
 
   async getSelectedLanguageAsync(): Promise<string> {
-    const result = await this.executeCommandAsync<Empty, GetSelectedLanguageResult>(
+    const result = await this.executeCommandAsync(
       'GetSelectedLanguageCommand',
       EmptySchema, create(EmptySchema),
-      GetSelectedLanguageResultSchema
+      SelectedLanguageSettingSchema
     );
     return result.languageCode;
   }
@@ -33,7 +34,24 @@ export class AppCommandsService {
   async setSelectedLanguageAsync(languageCode: string): Promise<void> {
     await this.executeCommandAsync(
       'SetSelectedLanguageCommand',
-      SetSelectedLanguageParameterSchema, create(SetSelectedLanguageParameterSchema, { languageCode: languageCode }),
+      SelectedLanguageSettingSchema, create(SelectedLanguageSettingSchema, { languageCode: languageCode }),
+      EmptySchema
+    );
+  }
+
+  async getSelectedThemeModeAsync(): Promise<ThemeMode> {
+    const result = await this.executeCommandAsync(
+      'GetSelectedThemeModeCommand',
+      EmptySchema, create(EmptySchema),
+      SelectedThemeModeSettingSchema
+    );
+    return result.themeMode as ThemeMode;
+  }
+
+  async setSelectedThemeModeAsync(themeMode: ThemeMode): Promise<void> {
+    await this.executeCommandAsync(
+      'SetSelectedThemeModeCommand',
+      SelectedThemeModeSettingSchema, create(SelectedThemeModeSettingSchema, { themeMode: themeMode }),
       EmptySchema
     );
   }

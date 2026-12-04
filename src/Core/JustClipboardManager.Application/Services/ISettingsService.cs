@@ -12,4 +12,5 @@ public interface ISettingsService
 public class UserSettings
 {
   public string SelectedLanguageCode { get; set; } = "en";
+  public string SelectedThemeMode { get; set; } = "system";
 }
