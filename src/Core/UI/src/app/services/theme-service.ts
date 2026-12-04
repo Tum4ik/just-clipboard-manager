@@ -1,6 +1,5 @@
-import { inject, Service } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { PrimeNG } from 'primeng/config';
-import { BehaviorSubject } from 'rxjs';
 import { AppCommandsService } from './app-commands-service';
 import { AppEventsService } from './app-events-service';
 
@@ -22,8 +21,8 @@ export class ThemeService {
 
   readonly themeModes: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
-  private readonly selectedThemeModeSubject = new BehaviorSubject<ThemeMode>('system');
-  readonly selectedThemeMode = this.selectedThemeModeSubject.asObservable();
+  private readonly _selectedThemeMode = signal<ThemeMode | undefined>(undefined);
+  readonly selectedThemeMode = this._selectedThemeMode.asReadonly();
 
 
   async setThemeModeAsync(themeMode: ThemeMode): Promise<void> {
@@ -50,7 +49,7 @@ export class ThemeService {
     }
 
     this.primeNg.onThemeChange(currentTheme);
-    this.selectedThemeModeSubject.next(themeMode);
+    this._selectedThemeMode.set(themeMode);
   }
 }
 

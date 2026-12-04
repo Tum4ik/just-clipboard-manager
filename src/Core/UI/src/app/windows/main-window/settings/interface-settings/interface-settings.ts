@@ -1,5 +1,4 @@
 import { Component, effect, inject, linkedSignal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { AppCommandsService } from '@app/services/app-commands-service';
 import { ThemeMode, ThemeService } from '@app/services/theme-service';
@@ -49,8 +48,7 @@ export class InterfaceSettings {
   }
 
 
-  private readonly settingsThemeMode = toSignal(this.themeService.selectedThemeMode);
-  protected readonly selectedThemeMode = linkedSignal(this.settingsThemeMode);
+  protected readonly selectedThemeMode = linkedSignal(this.themeService.selectedThemeMode);
   private readonly selectedThemeModeEffect = effect(async () => {
     const newThemeMode = this.selectedThemeMode();
     if (!newThemeMode) {
