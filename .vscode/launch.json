@@ -5,6 +5,15 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Debug Core CLR",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "${defaultBuildTask}",
+      "program": "${workspaceFolder}/src/Platforms/Windows/WinUI/bin/Debug/JustClipboardManager.exe",
+      "cwd": "${workspaceFolder}/src/Platforms/Windows/WinUI",
+      "console": "internalConsole"
+    },
+    {
       "name": "WinApp: Launch and Attach",
       "type": "winapp",
       "request": "launch",

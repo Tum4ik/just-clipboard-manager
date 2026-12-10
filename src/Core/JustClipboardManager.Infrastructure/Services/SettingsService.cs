@@ -69,14 +69,30 @@ internal class SettingsService : ISettingsService
     }
 
     await using var fileStream = File.OpenRead(filePath);
-    return await JsonSerializer.DeserializeAsync<T>(fileStream) ?? new();
+    try
+    {
+      return await JsonSerializer.DeserializeAsync<T>(fileStream) ?? new();
+    }
+    catch (JsonException e)
+    {
+      // todo: log
+      return new();
+    }
   }
 
 
-  private static async Task SaveSettingsToFileAsync<T>(string filePath, T settings)
+  private async Task SaveSettingsToFileAsync<T>(string filePath, T settings)
   {
-    await using var fileStream = File.OpenWrite(filePath);
-    await JsonSerializer.SerializeAsync(fileStream, settings);
+    await _semaphore.WaitAsync();
+    try
+    {
+      await using var fileStream = File.Create(filePath);
+      await JsonSerializer.SerializeAsync(fileStream, settings);
+    }
+    finally
+    {
+      _semaphore.Release();
+    }
   }
 
 

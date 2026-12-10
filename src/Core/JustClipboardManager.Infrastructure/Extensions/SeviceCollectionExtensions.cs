@@ -9,7 +9,7 @@ internal static class ServiceCollectionExtensions
   extension(IServiceCollection services)
   {
     public OptionsBuilder<TOptions> ConfigureWithValidateOnStart<TOptions>(IConfigurationSection configurationSection)
-    where TOptions : class
+      where TOptions : class
     {
       return services
         .AddOptionsWithValidateOnStart<TOptions>()

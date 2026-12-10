@@ -1,8 +1,9 @@
 import { Component, effect, inject, linkedSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppCommandsService } from '@app/services/app-commands-service';
-import { ThemeMode, ThemeService } from '@app/services/theme-service';
+import { ThemeService } from '@app/services/theme-service';
 import { MaterialIcon } from '@app/shared/material-icon/material-icon';
+import { ThemeMode } from '@gen/settings/selected_theme_mode_setting_pb';
 import { TranslateBlockDirective, TranslateService } from '@ngx-translate/core';
 import { Select } from 'primeng/select';
 import { SettingCard } from '../setting-card/setting-card';
@@ -39,11 +40,21 @@ export class InterfaceSettings {
 
 
   protected readonly themeModes = [...this.themeService.themeModes];
-  protected getThemeModeIconName(themeMode: ThemeMode): string {
+  protected getThemeModeIconName(themeMode: keyof typeof ThemeMode): string {
     switch (themeMode) {
-      case 'light': return 'light_mode';
-      case 'dark': return 'dark_mode';
+      case 'LIGHT': return 'light_mode';
+      case 'DARK': return 'dark_mode';
       default: return 'computer';
     }
   }
+
+
+  protected readonly selectedThemeMode = linkedSignal(this.themeService.selectedThemeMode);
+  private readonly selectedThemeModeEffect = effect(async () => {
+    const newThemeMode = this.selectedThemeMode();
+    if (!newThemeMode) {
+      return;
+    }
+    await this.themeService.setThemeModeAsync(newThemeMode);
+  });
 }

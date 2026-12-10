@@ -6,6 +6,7 @@ import primeuiLicense from '../../primeui-license.json';
 import { routes } from './app.routes';
 import { AppCommandsService } from './services/app-commands-service';
 import { AppEventsService } from './services/app-events-service';
+import { ThemeService } from './services/theme-service';
 import { TranslateYamlHttpLoader } from './services/translate-yaml-http-loader';
 import { getThemePreset } from './theming/get-theme-preset';
 
@@ -32,6 +33,7 @@ export const appConfig: ApplicationConfig = {
       loader: provideTranslateLoader(TranslateYamlHttpLoader),
     }),
     provideAppInitializer(async () => {
+      inject(ThemeService);
       const commandsService = inject(AppCommandsService);
       const translate = inject(TranslateService);
       const appEventsService = inject(AppEventsService);

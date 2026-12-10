@@ -9,6 +9,5 @@ option csharp_namespace = "JustClipboardManager.Application.IPC.Commands";
 
 message AppCommandRequest {
   string name = 1;
-  string request_id = 2;
-  google.protobuf.Any parameter = 3;
+  google.protobuf.Any parameter = 2;
 }

@@ -14,11 +14,12 @@
   <jcm-setting-card materialIconName="routine"
                     [settingTitle]="t('settings.interface.theme-mode._')"
                     [settingDescription]="t('settings.interface.theme-mode-desc')">
-    <p-select [options]="themeModes">
+    <p-select [options]="themeModes"
+              [(ngModel)]="selectedThemeMode">
       <ng-template #item #selectedItem let-themeMode>
         <div class="flex flex-row gap-3">
           <jcm-material-icon [iconName]="getThemeModeIconName(themeMode)" />
-          <span>{{ t(`settings.interface.theme-mode.${themeMode}`) }}</span>
+          <span>{{ t(`settings.interface.theme-mode.${themeMode.toLowerCase()}`) }}</span>
         </div>
       </ng-template>
     </p-select>

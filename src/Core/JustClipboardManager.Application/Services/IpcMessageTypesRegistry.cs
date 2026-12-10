@@ -58,6 +58,12 @@ internal class IpcMessageTypesRegistry : IIpcMessageTypesRegistry
       {
         eventPayloadDescriptors.Add(descriptor);
       }
+      else if (type.Name.EndsWith("Setting"))
+      {
+        commandParameterDescriptors.Add(descriptor);
+        commandResultDescriptors.Add(descriptor);
+        eventPayloadDescriptors.Add(descriptor);
+      }
     }
 
     CommandParametersRegistry = TypeRegistry.FromMessages(commandParameterDescriptors);
