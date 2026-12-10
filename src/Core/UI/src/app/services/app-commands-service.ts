@@ -6,13 +6,38 @@ import { AppCommandRequestSchema } from '@gen/commands/app_command_request_pb';
 import { AppCommandResultSchema } from '@gen/commands/app_command_result_pb';
 import { GetProductNameResultSchema } from '@gen/commands/get_product_name/get_product_name_result_pb';
 import { EmptySchema } from '@gen/common/empty_pb';
-import { IpcMessage_MessageType, IpcMessage_MessageTypeSchema, IpcMessageSchema } from '@gen/common/ipc_message_pb';
+import { IpcMessage, IpcMessage_MessageType, IpcMessage_MessageTypeSchema, IpcMessageSchema } from '@gen/common/ipc_message_pb';
 import { SelectedLanguageSettingSchema } from '@gen/settings/selected_language_setting_pb';
-import { SelectedThemeModeSettingSchema } from '@gen/settings/selected_theme_mode_setting_pb';
-import { ThemeMode } from './theme-service';
+import { SelectedThemeModeSettingSchema, ThemeMode } from '@gen/settings/selected_theme_mode_setting_pb';
 
 @Service()
 export class AppCommandsService {
+  private readonly webview = (window.chrome as any).webview;
+  private readonly pendingRequests = new Map<string, { resolve: (value: Any) => void; resultSchema: DescMessage; }>();
+
+  constructor() {
+    this.webview.addEventListener('message', (e: MessageEvent<IpcMessage>) => {
+      const messageId = e.data.id;
+      if (!messageId || !this.pendingRequests.has(messageId)) {
+        return;
+      }
+      const ipcMessageType = enumFromJson(IpcMessage_MessageTypeSchema, e.data.type);
+      if (ipcMessageType !== IpcMessage_MessageType.COMMAND_RESULT) {
+        return;
+      }
+
+      const handler = this.pendingRequests.get(messageId)!;
+      const ipcMessage = fromJson(IpcMessageSchema, e.data as any, {
+        registry: createRegistry(AppCommandResultSchema, handler.resultSchema)
+      });
+      const commandResult = anyUnpack(ipcMessage.body!, AppCommandResultSchema)!;
+
+      handler?.resolve(commandResult.result!);
+      this.pendingRequests.delete(messageId);
+    });
+  }
+
+
   async getProductNameAsync(): Promise<string> {
     const result = await this.executeCommandAsync(
       'GetProductNameCommand',
@@ -57,23 +82,21 @@ export class AppCommandsService {
   }
 
 
-  private readonly webview = (window.chrome as any).webview;
-
   private async executeCommandAsync<TParameter extends Message, TResult extends Message>(
     commandName: string,
     commandParameterSchema: DescMessage,
     commandParameter: TParameter,
     resultSchema: GenMessage<TResult>
   ): Promise<TResult> {
-    const requestId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
 
     const appCommandRequest = create(AppCommandRequestSchema, {
       name: commandName,
-      requestId: requestId,
       parameter: anyPack(commandParameterSchema, commandParameter)
     });
     const outgoingIpcMessage = create(IpcMessageSchema, {
       type: IpcMessage_MessageType.COMMAND_REQUEST,
+      id: messageId,
       body: anyPack(AppCommandRequestSchema, appCommandRequest)
     });
     const outgoingIpcMessageJson = toJson(IpcMessageSchema, outgoingIpcMessage, {
@@ -81,25 +104,10 @@ export class AppCommandsService {
     });
 
     const packedCommandResult = await new Promise<Any>(resolve => {
-      const handleMessage = (e: MessageEvent<any>) => {
-        const ipcMessageType = enumFromJson(IpcMessage_MessageTypeSchema, e.data.type);
-        if (ipcMessageType !== IpcMessage_MessageType.COMMAND_RESULT) {
-          return;
-        }
-
-        const ipcMessage = fromJson(IpcMessageSchema, e.data, {
-          registry: createRegistry(AppCommandResultSchema, resultSchema)
-        });
-        const commandResult = anyUnpack(ipcMessage.body!, AppCommandResultSchema)!;
-        if (commandResult.requestId !== requestId) {
-          return;
-        }
-
-        this.webview.removeEventListener('message', handleMessage);
-        resolve(commandResult.result!);
-      };
-      this.webview.addEventListener('message', handleMessage);
-
+      this.pendingRequests.set(messageId, {
+        resolve: resolve,
+        resultSchema: resultSchema
+      });
       this.webview.postMessage(outgoingIpcMessageJson);
     });
 

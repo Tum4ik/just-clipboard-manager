@@ -49,12 +49,12 @@ internal class CommandsService : ICommandsService
 
     var commandResult = new AppCommandResult
     {
-      RequestId = commandRequest.RequestId,
       Result = result
     };
     var ipcMessage = new IpcMessage
     {
       Type = IpcMessage.Types.MessageType.CommandResult,
+      Id = incomingIpcMessage.Id,
       Body = Any.Pack(commandResult)
     };
 

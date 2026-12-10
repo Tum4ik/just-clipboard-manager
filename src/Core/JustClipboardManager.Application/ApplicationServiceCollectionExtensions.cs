@@ -26,6 +26,7 @@ public static class ApplicationServiceCollectionExtensions
     services.AddSingleton<IEventsPublisher, EventsPublisher>();
     services.AddSingleton<IIpcMessageTypesRegistry, IpcMessageTypesRegistry>();
     services.AddSingleton<IClipsService, ClipsService>();
+    services.AddSingleton<IThemeService, ThemeService>();
 
     return services;
   }

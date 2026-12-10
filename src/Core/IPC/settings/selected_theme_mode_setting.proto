@@ -6,5 +6,11 @@ package settings;
 option csharp_namespace = "JustClipboardManager.Application.IPC.Settings";
 
 message SelectedThemeModeSetting {
-  string theme_mode = 1;
+  ThemeMode theme_mode = 1;
+}
+
+enum ThemeMode {
+  THEME_MODE_SYSTEM = 0;
+  THEME_MODE_LIGHT = 1;
+  THEME_MODE_DARK = 2;
 }

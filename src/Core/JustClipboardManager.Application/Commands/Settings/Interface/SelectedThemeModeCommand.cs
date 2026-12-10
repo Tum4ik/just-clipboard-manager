@@ -19,14 +19,20 @@ internal class GetSelectedThemeModeCommand : GetSettingCommand<SelectedThemeMode
 
 internal class SetSelectedThemeModeCommand : SetSettingCommand<SelectedThemeModeSetting>
 {
-  public SetSelectedThemeModeCommand(ISettingsService settingsService, IEventsPublisher eventsPublisher)
+  private readonly IThemeService _themeService;
+
+  public SetSelectedThemeModeCommand(ISettingsService settingsService,
+                                     IEventsPublisher eventsPublisher,
+                                     IThemeService themeService)
     : base(settingsService, eventsPublisher)
   {
+    _themeService = themeService;
   }
 
   protected override void SetSetting(UserSettings userSettings, SelectedThemeModeSetting setting)
   {
     userSettings.SelectedThemeMode = setting.ThemeMode;
+    _themeService.SetThemeMode(setting.ThemeMode);
   }
 
   protected override bool PublishEvent => true;

@@ -1,5 +1,5 @@
 import { Service } from '@angular/core';
-import { createRegistry, enumFromJson, fromJson, Message } from '@bufbuild/protobuf';
+import { createRegistry, enumFromJson, fromJson, Message, Registry } from '@bufbuild/protobuf';
 import { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import { anyIs, anyUnpack } from '@bufbuild/protobuf/wkt';
 import { IpcMessage_MessageType, IpcMessage_MessageTypeSchema, IpcMessageSchema } from '@gen/common/ipc_message_pb';
@@ -25,10 +25,7 @@ export class AppEventsService {
   private readonly subjects = new Map<keyof EventPayloads, Subject<any>>();
 
   constructor() {
-    const schemas: GenMessage<Message>[] = [];
     for (const key of Object.keys(EventsMap) as (keyof EventPayloads)[]) {
-      schemas.push(EventsMap[key].schema);
-
       const subject = new Subject<any>();
       this.subjects.set(key, subject);
 
@@ -45,9 +42,7 @@ export class AppEventsService {
         return;
       }
 
-      const ipcMessage = fromJson(IpcMessageSchema, e.data, {
-        registry: createRegistry(AppEventSchema, ...schemas)
-      });
+      const ipcMessage = fromJson(IpcMessageSchema, e.data, { registry: this.getRegistry() });
       const appEvent = anyUnpack(ipcMessage.body!, AppEventSchema)!;
       const payload = appEvent.payload;
       if (!payload) {
@@ -63,6 +58,17 @@ export class AppEventsService {
         }
       }
     });
+  }
+
+  private registry?: Registry;
+
+  private getRegistry(): Registry {
+    if (!this.registry) {
+      const schemas = (Object.keys(EventsMap) as (keyof EventPayloads)[])
+        .map((key) => EventsMap[key].schema);
+      this.registry = createRegistry(AppEventSchema, ...schemas);
+    }
+    return this.registry;
   }
 
   private emit<K extends keyof EventPayloads>(event: K, payload: EventPayloads[K]): void {
